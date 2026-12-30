@@ -1,5 +1,5 @@
-import React, { useId } from 'react';
-import { Plus, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
+import React, { useId, useState } from 'react';
+import { Plus, Trash2, ArrowUp, ArrowDown, Palette, ChevronDown, ChevronRight } from 'lucide-react';
 import {
   COMMON_MATERIALS,
   DATA_COMPONENTS,
@@ -11,9 +11,9 @@ import { MinecraftItemIcon } from './MinecraftItemIcon';
 import { MiniMessageText } from './MiniMessageText';
 
 const QUICK_MM_TAGS: Array<{ label: string; tag: string; color?: string }> = [
-  { label: 'B', tag: '<bold>' },
-  { label: 'I', tag: '<italic>' },
-  { label: 'Rst', tag: '<reset>' },
+  { label: 'Bold', tag: '<bold>' },
+  { label: 'Italic', tag: '<italic>' },
+  { label: 'Reset', tag: '<reset>' },
   { label: 'Gold', tag: '<gold>', color: '#FFAA00' },
   { label: 'Yellow', tag: '<yellow>', color: '#FFFF55' },
   { label: 'Green', tag: '<green>', color: '#55FF55' },
@@ -21,8 +21,42 @@ const QUICK_MM_TAGS: Array<{ label: string; tag: string; color?: string }> = [
   { label: 'Red', tag: '<red>', color: '#FF5555' },
   { label: 'Gray', tag: '<gray>', color: '#AAAAAA' },
   { label: 'White', tag: '<white>', color: '#FFFFFF' },
-  { label: 'Grad', tag: '<gradient:#f59e0b:#fde047></gradient>' },
+  { label: 'Gradient', tag: '<gradient:#f59e0b:#fde047></gradient>' },
 ];
+
+export const CollapsibleCard: React.FC<{
+  title: string;
+  subtitle?: string;
+  badge?: string | number;
+  icon?: React.ReactNode;
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+}> = ({ title, subtitle, badge, icon, defaultOpen = false, children }) => {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div className="accordion-card">
+      <button
+        type="button"
+        className="accordion-trigger"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <div className="accordion-title-group">
+          {open ? <ChevronDown size={16} color="var(--text-muted)" /> : <ChevronRight size={16} color="var(--text-muted)" />}
+          {icon}
+          <div>
+            <div className="accordion-title">{title}</div>
+            {subtitle && <div className="accordion-sub">{subtitle}</div>}
+          </div>
+        </div>
+        {badge !== undefined && badge !== '' && badge !== 0 && (
+          <span className="spec-tag">{badge}</span>
+        )}
+      </button>
+      {open && <div className="accordion-body">{children}</div>}
+    </div>
+  );
+};
 
 export const ToggleField: React.FC<{
   title: string;
@@ -64,8 +98,8 @@ export const MaterialInput: React.FC<{
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <div
           style={{
-            width: 34,
-            height: 34,
+            width: 36,
+            height: 36,
             flexShrink: 0,
             background: '#8b8b8b',
             borderTop: '2px solid #373737',
@@ -117,52 +151,139 @@ export const MiniMessageField: React.FC<{
   hint,
   placeholder,
   id,
-}) => (
-  <div className="field">
-    <label className="field-label" htmlFor={id}>
-      <span>{label}</span>
-    </label>
-    <input
-      id={id}
-      className="input input-mono"
-      value={value}
-      placeholder={placeholder}
-      onChange={(e) => onChange(e.target.value)}
-    />
-    <div className="chip-row">
-      {QUICK_MM_TAGS.map((t) => (
+}) => {
+  const [showPalette, setShowPalette] = useState(false);
+
+  return (
+    <div className="field">
+      <div className="field-label">
+        <label htmlFor={id}>{label}</label>
         <button
-          key={t.label}
           type="button"
-          className="chip"
-          onClick={() => onChange(value + t.tag)}
-          title={`Insert ${t.tag}`}
+          className="btn btn-ghost btn-sm"
+          style={{ height: 22, padding: '0 7px', fontSize: 11.5 }}
+          onClick={() => setShowPalette((v) => !v)}
         >
-          {t.color && <span className="chip-swatch" style={{ background: t.color }} />}
-          {t.label}
+          <Palette size={12} /> {showPalette ? 'Hide Tags' : 'Colors & Tags'}
         </button>
-      ))}
-      {placeholders?.map((ph) => (
-        <button
-          key={ph}
-          type="button"
-          className="chip"
-          style={{ color: '#f0c15c', borderColor: 'rgba(224,168,62,0.35)' }}
-          onClick={() => onChange(value + ph)}
-          title={`Insert placeholder ${ph}`}
-        >
-          {ph}
-        </button>
-      ))}
-    </div>
-    {value && (
-      <div className="mm-preview-bar">
-        <MiniMessageText text={value} placeholders={previewPlaceholders} />
       </div>
-    )}
-    {hint && <span className="field-hint">{hint}</span>}
-  </div>
-);
+      <input
+        id={id}
+        className="input input-mono"
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      {showPalette && (
+        <div className="chip-row">
+          {QUICK_MM_TAGS.map((t) => (
+            <button
+              key={t.label}
+              type="button"
+              className="chip"
+              onClick={() => onChange(value + t.tag)}
+              title={`Insert ${t.tag}`}
+            >
+              {t.color && <span className="chip-swatch" style={{ background: t.color }} />}
+              {t.label}
+            </button>
+          ))}
+          {placeholders?.map((ph) => (
+            <button
+              key={ph}
+              type="button"
+              className="chip"
+              style={{ color: '#f2c464', borderColor: 'rgba(229,173,67,0.35)' }}
+              onClick={() => onChange(value + ph)}
+              title={`Insert placeholder ${ph}`}
+            >
+              {ph}
+            </button>
+          ))}
+        </div>
+      )}
+      {value && (
+        <div className="mm-preview-bar">
+          <MiniMessageText text={value} placeholders={previewPlaceholders} />
+        </div>
+      )}
+      {hint && <span className="field-hint">{hint}</span>}
+    </div>
+  );
+};
+
+/** Fast, clean multi-line editor where 1 line = 1 list entry */
+export const MultiLineListEditor: React.FC<{
+  label: string;
+  items: string[];
+  onChange: (items: string[]) => void;
+  placeholder?: string;
+  placeholders?: readonly string[];
+  hint?: string;
+  rows?: number;
+  mono?: boolean;
+}> = ({
+  label,
+  items,
+  onChange,
+  placeholder,
+  placeholders,
+  hint,
+  rows = 4,
+  mono = true,
+}) => {
+  const joined = items.join('\n');
+
+  const handleTextChange = (raw: string) => {
+    if (raw === '') {
+      onChange([]);
+    } else {
+      onChange(raw.split('\n'));
+    }
+  };
+
+  return (
+    <div className="field">
+      <div className="field-label">
+        <span>{label}</span>
+        <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+          1 line per entry ({items.length})
+        </span>
+      </div>
+      <textarea
+        className={`textarea ${mono ? 'textarea-mono' : ''}`}
+        rows={rows}
+        value={joined}
+        placeholder={placeholder}
+        onChange={(e) => handleTextChange(e.target.value)}
+      />
+      {placeholders && placeholders.length > 0 && (
+        <div className="chip-row">
+          {placeholders.map((ph) => (
+            <button
+              key={ph}
+              type="button"
+              className="chip"
+              style={{ color: '#f2c464', borderColor: 'rgba(229,173,67,0.35)' }}
+              onClick={() => {
+                if (items.length === 0) onChange([ph]);
+                else {
+                  const next = [...items];
+                  next[next.length - 1] = next[next.length - 1] + ph;
+                  onChange(next);
+                }
+              }}
+              title={`Append ${ph} to last line`}
+            >
+              {ph}
+            </button>
+          ))}
+        </div>
+      )}
+      {hint && <span className="field-hint">{hint}</span>}
+    </div>
+  );
+};
 
 export const StringListEditor: React.FC<{
   label: string;
@@ -218,7 +339,7 @@ export const StringListEditor: React.FC<{
               key={ph}
               type="button"
               className="chip"
-              style={{ color: '#f0c15c', borderColor: 'rgba(224,168,62,0.35)' }}
+              style={{ color: '#f2c464', borderColor: 'rgba(229,173,67,0.35)' }}
               onClick={() => {
                 if (items.length === 0) onChange([ph]);
                 else updateAt(items.length - 1, items[items.length - 1] + ph);
@@ -233,7 +354,7 @@ export const StringListEditor: React.FC<{
 
       <div className="string-list">
         {items.length === 0 && (
-          <div style={{ fontSize: 12, color: 'var(--text-muted)', padding: '4px 0' }}>
+          <div style={{ fontSize: 12.5, color: 'var(--text-muted)', padding: '3px 0' }}>
             No entries yet.
           </div>
         )}
@@ -383,7 +504,7 @@ export const EnchantmentStringListEditor: React.FC<{
               min={1}
               max={255}
               className="input input-mono"
-              style={{ width: 80 }}
+              style={{ width: 82 }}
               value={item.level}
               onChange={(e) => {
                 const next = [...parsed];
@@ -468,7 +589,9 @@ export const PotionListEditor: React.FC<{
                 className="input input-mono"
                 value={pot.type}
                 placeholder="strength"
-                onChange={(e) => updateAt(idx, { type: e.target.value.toLowerCase(), id: e.target.value.toLowerCase() })}
+                onChange={(e) =>
+                  updateAt(idx, { type: e.target.value.toLowerCase(), id: e.target.value.toLowerCase() })
+                }
               />
               <input
                 type="number"

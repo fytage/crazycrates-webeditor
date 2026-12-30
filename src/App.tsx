@@ -16,6 +16,7 @@ import {
   PanelRightClose,
   PanelRightOpen,
   X,
+  Sparkles,
 } from 'lucide-react';
 import {
   CRATE_TYPE_META_MAP,
@@ -33,12 +34,13 @@ import { PreviewButtonsEditor } from './components/PreviewButtonsEditor';
 import { KeyHologramEditor } from './components/KeyHologramEditor';
 import { TypeSettingsEditor } from './components/TypeSettingsEditor';
 import { YamlEditorView } from './components/YamlEditorView';
+import { AiImportModal } from './components/AiImportModal';
 import {
   MinecraftInventory,
   type InventoryPreviewMode,
 } from './components/MinecraftInventory';
 
-const STORAGE_KEY = 'crazycrates_studio_state_v1';
+const STORAGE_KEY = 'crazycrates_studio_state_v2';
 
 interface SavedState {
   config: CrateConfig;
@@ -81,15 +83,14 @@ export function App() {
   const [showPreviewPane, setShowPreviewPane] = useState(true);
 
   const [importOpen, setImportOpen] = useState(false);
+  const [aiImportOpen, setAiImportOpen] = useState(false);
   const [importText, setImportText] = useState('');
   const [importFileName, setImportFileName] = useState('');
   const [importError, setImportError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const notify = (msg: string) => {
-    setToast(msg);
-  };
+  const notify = (msg: string) => setToast(msg);
 
   useEffect(() => {
     if (!toast) return;
@@ -97,7 +98,6 @@ export function App() {
     return () => window.clearTimeout(id);
   }, [toast]);
 
-  // Autosave to localStorage
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ config, customButtons }));
@@ -127,7 +127,7 @@ export function App() {
 
   const handleAddPrize = () => {
     const nextNum = config.Prizes.length + 1;
-    let id = String(nextNum);
+    let id = `prize_${nextNum}`;
     const existingIds = new Set(config.Prizes.map((p) => p.id));
     let suffix = nextNum;
     while (existingIds.has(id)) {
@@ -141,6 +141,30 @@ export function App() {
     setConfig((prev) => ({ ...prev, Prizes: [...prev.Prizes, created] }));
     setSelectedPrizeId(created.id);
     setSection('prizes');
+  };
+
+  const handleAiImportPrizes = (incoming: PrizeConfig[], mode: 'append' | 'replace') => {
+    setConfig((prev) => {
+      if (mode === 'replace') {
+        return { ...prev, Prizes: incoming };
+      }
+      const existingIds = new Set(prev.Prizes.map((p) => p.id));
+      const deduped = incoming.map((p) => {
+        let finalId = p.id;
+        let n = 2;
+        while (existingIds.has(finalId)) {
+          finalId = `${p.id}_${n++}`;
+        }
+        existingIds.add(finalId);
+        return { ...p, id: finalId };
+      });
+      return { ...prev, Prizes: [...prev.Prizes, ...deduped] };
+    });
+    if (incoming[0]) setSelectedPrizeId(incoming[0].id);
+    setSection('prizes');
+    notify(
+      `${mode === 'replace' ? 'Replaced crate with' : 'Added'} ${incoming.length} AI-generated prize${incoming.length !== 1 ? 's' : ''}`
+    );
   };
 
   const handleDuplicatePrize = (id: string) => {
@@ -205,8 +229,7 @@ export function App() {
   };
 
   const handleCopyYaml = () => {
-    const text = serializeCrateYaml(config);
-    navigator.clipboard.writeText(text);
+    navigator.clipboard.writeText(serializeCrateYaml(config));
     notify(`Copied ${config.fileName || 'Crate'}.yml to clipboard`);
   };
 
@@ -251,27 +274,27 @@ export function App() {
     icon: React.ReactNode;
     badge?: string | number;
   }> = [
-    { id: 'overview', label: 'Overview & Type', icon: <Compass size={15} />, badge: config.CrateType },
-    { id: 'prizes', label: 'Prizes & Odds', icon: <Gift size={15} />, badge: config.Prizes.length },
-    { id: 'preview', label: 'Preview & Buttons', icon: <Grid3X3 size={15} />, badge: `${config.Preview.Rows}r` },
-    { id: 'key-hologram', label: 'Key & Hologram', icon: <KeyRound size={15} /> },
+    { id: 'prizes', label: 'Prizes', icon: <Gift size={14} />, badge: config.Prizes.length },
+    { id: 'overview', label: 'Crate & Type', icon: <Compass size={14} />, badge: config.CrateType },
+    { id: 'preview', label: 'Preview GUI', icon: <Grid3X3 size={14} />, badge: `${config.Preview.Rows}r` },
+    { id: 'key-hologram', label: 'Key & Hologram', icon: <KeyRound size={14} /> },
     {
       id: 'type-settings',
-      label: 'Type & Settings',
-      icon: <Sliders size={15} />,
+      label: 'Settings',
+      icon: <Sliders size={14} />,
       badge: meta.requiresTiers ? `${config.Tiers.length}T` : undefined,
     },
     {
       id: 'yaml',
-      label: 'YAML & Validate',
-      icon: <FileCode2 size={15} />,
+      label: 'YAML',
+      icon: <FileCode2 size={14} />,
       badge: issues.length > 0 ? issues.length : 'OK',
     },
   ];
 
   return (
     <div className="studio-shell">
-      {/* TOP HEADER BAR */}
+      {/* SLIM TOP HEADER */}
       <header className="studio-header">
         <div className="header-left">
           <div className="brand-mark">
@@ -286,7 +309,7 @@ export function App() {
 
           <div className="header-divider" />
 
-          <div className="filename-control" title="Crate ID (plugins/CrazyCrates/crates/<CrateId>.yml)">
+          <div className="filename-control" title="plugins/CrazyCrates/crates/<CrateId>.yml">
             <span className="filename-prefix">crates/</span>
             <input
               id="crate-filename-input"
@@ -309,7 +332,7 @@ export function App() {
               if (e.target.value) handleLoadPreset(e.target.value);
             }}
           >
-            <option value="">Load Preset…</option>
+            <option value="">Presets (EI, MMOItems, IA…)</option>
             {CRATE_PRESETS.map((p) => (
               <option key={p.id} value={p.id}>
                 [{p.badge}] {p.label}
@@ -320,11 +343,20 @@ export function App() {
 
         <div className="header-actions">
           <button
+            id="header-ai-import-btn"
+            type="button"
+            className="btn btn-gold"
+            onClick={() => setAiImportOpen(true)}
+            title="Import a list of items with Gemini Flash AI"
+          >
+            <Sparkles size={13} /> AI Import
+          </button>
+
+          <button
             id="validation-status-btn"
             type="button"
             className={`status-btn ${errorCount > 0 ? 'err' : warningCount > 0 ? 'warn' : 'ok'}`}
             onClick={() => setSection('yaml')}
-            title="View validation report"
           >
             {errorCount > 0 ? (
               <>
@@ -332,11 +364,11 @@ export function App() {
               </>
             ) : warningCount > 0 ? (
               <>
-                <AlertTriangle size={14} /> {warningCount} Warning{warningCount > 1 ? 's' : ''}
+                <AlertTriangle size={14} /> {warningCount} Warn
               </>
             ) : (
               <>
-                <CheckCircle2 size={14} /> Valid YAML
+                <CheckCircle2 size={14} /> Valid
               </>
             )}
           </button>
@@ -347,16 +379,11 @@ export function App() {
             className="btn"
             onClick={() => setImportOpen(true)}
           >
-            <Upload size={13} /> Import
+            <Upload size={13} /> Import YAML
           </button>
 
-          <button
-            id="copy-yaml-btn"
-            type="button"
-            className="btn"
-            onClick={handleCopyYaml}
-          >
-            <Copy size={13} /> Copy
+          <button id="copy-yaml-btn" type="button" className="btn btn-icon" onClick={handleCopyYaml} title="Copy YAML">
+            <Copy size={14} />
           </button>
 
           <button
@@ -365,7 +392,7 @@ export function App() {
             className="btn btn-primary"
             onClick={handleExportYaml}
           >
-            <Download size={13} /> Export .yml
+            <Download size={13} /> Export
           </button>
 
           <button
@@ -380,53 +407,30 @@ export function App() {
         </div>
       </header>
 
-      {/* MAIN STUDIO WORKSPACE */}
-      <div className={`studio-body ${showPreviewPane ? '' : 'preview-collapsed'}`}>
-        {/* LEFT NAVIGATION RAIL */}
-        <nav className="nav-rail" aria-label="Editor Sections">
-          <div className="nav-section-label">Configuration</div>
+      {/* HORIZONTAL SECTION TAB BAR (FREES 200px+ OF WIDTH) */}
+      <nav className="top-nav-bar" aria-label="Editor Sections">
+        <div className="top-nav-tabs">
           {navItems.map((item) => (
             <button
               key={item.id}
               id={`nav-${item.id}`}
               type="button"
-              className={`nav-item ${section === item.id ? 'active' : ''}`}
+              className={`top-nav-tab ${section === item.id ? 'active' : ''}`}
               onClick={() => setSection(item.id)}
             >
-              <span className="nav-item-left">
-                {item.icon}
-                <span>{item.label}</span>
-              </span>
+              {item.icon}
+              <span>{item.label}</span>
               {item.badge !== undefined && <span className="nav-badge">{item.badge}</span>}
             </button>
           ))}
+        </div>
+        <div className="top-nav-meta">
+          <span>perm: crazycrates.open.{config.fileName || '?'}</span>
+        </div>
+      </nav>
 
-          <div className="nav-footer-card">
-            <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: 6 }}>
-              Auto-Permissions
-            </div>
-            <div className="nav-footer-row">
-              <span>Open</span>
-              <span className="nav-footer-val" title={`crazycrates.open.${config.fileName}`}>
-                .open.{config.fileName || '?'}
-              </span>
-            </div>
-            {meta.supportsRespin && config.Settings.Rewards.PermissionToggle && (
-              <div className="nav-footer-row">
-                <span>Respin</span>
-                <span className="nav-footer-val">
-                  1..{config.Settings.Rewards.PermissionMaxCap}
-                </span>
-              </div>
-            )}
-            <div className="nav-footer-row">
-              <span>Virtual GUI</span>
-              <span className="nav-footer-val">{meta.virtualGui ? 'Yes' : 'Preview Only'}</span>
-            </div>
-          </div>
-        </nav>
-
-        {/* CENTER EDITOR PANEL */}
+      {/* SPACIOUS 2-PANE STUDIO WORKSPACE */}
+      <div className={`studio-body ${showPreviewPane ? '' : 'preview-collapsed'}`}>
         <main className="editor-pane">
           {section === 'overview' && (
             <OverviewEditor
@@ -445,6 +449,7 @@ export function App() {
               selectedPrizeId={selectedPrizeId}
               onSelectPrize={setSelectedPrizeId}
               onAddPrize={handleAddPrize}
+              onOpenAiImport={() => setAiImportOpen(true)}
               onDuplicatePrize={handleDuplicatePrize}
               onDeletePrize={handleDeletePrize}
               onMovePrize={handleMovePrize}
@@ -504,7 +509,6 @@ export function App() {
           )}
         </main>
 
-        {/* RIGHT INTERACTIVE MINECRAFT INVENTORY PREVIEW */}
         {showPreviewPane && (
           <MinecraftInventory
             config={config}
@@ -536,6 +540,15 @@ export function App() {
         )}
       </div>
 
+      {/* AI PRIZE IMPORTER MODAL */}
+      {aiImportOpen && (
+        <AiImportModal
+          config={config}
+          onClose={() => setAiImportOpen(false)}
+          onImportPrizes={handleAiImportPrizes}
+        />
+      )}
+
       {/* IMPORT YAML MODAL */}
       {importOpen && (
         <div
@@ -558,7 +571,7 @@ export function App() {
             </div>
             <div className="modal-body">
               <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)' }}>
-                Upload an existing <code>crates/&lt;CrateId&gt;.yml</code> file or paste YAML directly. Supports both modern v5.2.0 and legacy CrazyCrates formats (including legacy string <code>Items</code>, <code>ChestLines</code>, and <code>Prizes.*.Lore</code>).
+                Upload an existing <code>crates/&lt;CrateId&gt;.yml</code> file or paste YAML directly. Supports both modern v5.2.0 and legacy CrazyCrates formats.
               </p>
 
               <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
@@ -590,7 +603,7 @@ export function App() {
                   style={{
                     background: 'var(--accent-danger-soft)',
                     borderColor: 'var(--accent-danger)',
-                    color: '#f38888',
+                    color: '#f48c8c',
                   }}
                 >
                   {importError}
@@ -601,24 +614,27 @@ export function App() {
                 id="import-yaml-textarea"
                 className="yaml-textarea"
                 style={{ minHeight: 260 }}
-                placeholder={'Crate:\n  CrateType: "CSGO"\n  PhysicalKey:\n    Name: "<gold>My Key"\n    Item: "tripwire_hook"\n  Prizes:\n    "1":\n      DisplayName: "<aqua>Diamond"\n      DisplayItem: "diamond"\n      Weight: 50'}
+                placeholder={'Crate:\n  CrateType: "CSGO"\n  PhysicalKey:\n    Name: "<gold>My Key"\n    Item: "tripwire_hook"\n  Prizes:\n    "1":\n      DisplayName: "<aqua>Diamond"\n      DisplayItem: "diamond"\n      Weight: 50\n      Commands:\n        - "give %player% diamond 1"'}
                 value={importText}
                 onChange={(e) => setImportText(e.target.value)}
               />
             </div>
             <div className="modal-foot">
-              <button type="button" className="btn" onClick={() => setImportOpen(false)}>
-                Cancel
-              </button>
-              <button
-                id="confirm-import-btn"
-                type="button"
-                className="btn btn-primary"
-                disabled={!importText.trim()}
-                onClick={handleImportSubmit}
-              >
-                Import Crate
-              </button>
+              <span />
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" className="btn" onClick={() => setImportOpen(false)}>
+                  Cancel
+                </button>
+                <button
+                  id="confirm-import-btn"
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={!importText.trim()}
+                  onClick={handleImportSubmit}
+                >
+                  Import Crate
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -627,7 +643,7 @@ export function App() {
       {/* TOAST */}
       {toast && (
         <div className="toast" role="status">
-          <CheckCircle2 size={15} color="#38be80" />
+          <CheckCircle2 size={15} color="#38c584" />
           {toast}
         </div>
       )}

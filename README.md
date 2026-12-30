@@ -1,20 +1,21 @@
 # CrazyCrates Studio (v5.2.0 Web Editor)
 
-A client-side visual crate editor, validator, and interactive Minecraft Inventory previewer for **CrazyCrates v5.2.0** (Paper/Folia, Minecraft 1.21.4+).
+A spacious, client-side visual crate editor, AI prize importer, validator, and interactive Minecraft Inventory previewer for **CrazyCrates v5.2.0** (Paper/Folia, Minecraft 1.21.4+).
 
 ## Features
 
+- **Commands-First Prize Editor & Quick Table**:
+  - Built around console command rewards by default, with a 1-click **Plugin Command Builder** for **ExecutableItems** (`ei give`), **MMOItems** (`mmoitems give`), **ItemsAdder** (`iagive` + optional 1.21.4 `Model` sync), Vault economy, LuckPerms, and CrazyCrates keys.
+  - Includes starter crate presets for **ExecutableItems**, **MMOItems**, **ItemsAdder**, CSGO, Cosmic, Casino, and QuadCrate.
+  - Switch between the uncluttered **Editor** (with collapsible advanced sections) and the **Quick Table** view to tweak names, materials, weights, chances, and commands inline.
+  - Raw physical `Items:` giving is tucked into an optional collapsible section when needed.
+- **AI Prize Importer (Gemini Flash)**:
+  - Paste any raw item list from your server owner or Discord and convert it straight into structured CrazyCrates v5.2.0 prizes using your own Gemini API key (defaults to **Gemini 3.8 Flash** with `gemini-3.5-flash-lite`, `gemini-helium`, and custom model support).
+  - Requests go directly from your browser to Google's Gemini API—no backend or proxy required.
 - **Interactive Minecraft Inventory Preview**:
-  - Live `CratePreviewMenu` chest preview with exact v5.2.0 slot allocation math (1–6 rows, top/bottom glass borders or bottom-row `Air` reservation, static `buttons:`, pagination).
-  - Click slots to edit prizes, click empty slots to add prizes, and drag-and-drop prizes to reorder.
-  - Authentic Minecraft hover tooltips with **Adventure MiniMessage** rendering (`<gradient>`, `<rainbow>`, hex/named colors, decorations, enchantments, armor trims, potions, hidden components, and live placeholder substitution).
-  - Interactive **Tier Preview** (`Cosmic` & `Casino`) and **`/crates` Main Menu** slot placement modes, plus live **Physical Key** and **Hologram** previews.
-- **Playable Opening Animation Simulator**:
-  - Simulate weighted RNG openings across all 11 crate types (`CSGO`, `Casino`, `Cosmic`, `Roulette`, `Wheel`, `Wonder`, `War`, `QuickCrate`, `CrateOnTheGo`, `FireCracker`, `QuadCrate`) and `Re-Roll-Spin`.
-- **Full v5.2.0 Schema Support & YAML Engine**:
-  - Bi-directional YAML editing, file import/export (`plugins/CrazyCrates/crates/<CrateId>.yml`), and companion custom buttons editor (`plugins/CrazyCrates/buttons/<key>.yml`).
-  - Cleanly imports legacy formats (`Preview.ChestLines`, `Prizes.*.Lore`, legacy string `Items`) and exports modern v5.2.0 YAML while preventing known plugin quirks.
-  - Real-time validation for hard load requirements, prize weights, tier references, and MiniMessage formatting.
+  - Live `CratePreviewMenu` chest preview with exact v5.2.0 slot allocation math (1–6 rows, glass borders or bottom-row `Air` reservation, static `buttons:`, pagination), drag-and-drop reordering, authentic tooltips with Adventure MiniMessage rendering, Tier Preview, `/crates` Main Menu slot picker, Physical Key, Hologram preview, and a playable Opening Animation Simulator for all 11 crate types.
+- **Bi-Directional YAML Engine & Validator**:
+  - Import/export `plugins/CrazyCrates/crates/<CrateId>.yml` and companion `plugins/CrazyCrates/buttons/<key>.yml` files with real-time v5.2.0 validation.
 
 ## Local Development
 
